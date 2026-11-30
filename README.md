@@ -46,12 +46,13 @@ Some other notes:
 * We highly recommend you keep the existing folder structure of this template.
   * The root of the project should be a Unity project.
   * Your packages should be in the "Packages" directory.
-  * If you deviate from this folder structure, you'll need to update the paths that assume your package is in the "Packages" directory on lines 24, 38, 41 and 57.
-* If you want to store and generate your web files in a folder other than "Website" in the root, you can change the `listPublicDirectory` item [here in build-listing.yml](.github/workflows/build-listing.yml#L17).
+  * The automation reads the package from `Packages/<PACKAGE_NAME>`, so keeping the package folder name equal to the package id needs no edits at all.
 
 ## 🎉 Publishing a Release
 
-You can make a release by running the [Build Release](.github/workflows/release.yml) action. The version specified in your `package.json` file will be used to define the version of the release.
+You can make a release by running the [Build Release](.github/workflows/release.yml) action. The version specified in your `package.json` file will be used to define the version of the release, and `CHANGELOG.md` is regenerated for you.
+
+To have a release made automatically whenever the package manifest changes, uncomment the `push` trigger in [release.yml](.github/workflows/release.yml) and put your package id in the path.
 
 ## 📃 Rebuilding the Listing
 
@@ -59,18 +60,18 @@ Whenever you make a change to a release - manually publishing it, or manually cr
 
 ## 🏠 Customizing the Landing Page (Optional)
 
-The action which rebuilds the listing also publishes a landing page. The source for this page is in `Website/index.html`. The automation system uses [Scriban](https://github.com/scriban/scriban) to fill in the objects like `{{ this }}` with information from the latest release's manifest, so it will stay up-to-date with the name, id and description that you provide there. You are welcome to modify this page however you want - just use the existing `{{ template.objects }}` to fill in that info wherever you like. The entire contents of your "Website" folder are published to your GitHub Page each time.
+The listing page comes from a shared frontend that the automation checks out, so there is no page to edit here. Your package data (`index.json` for VPM clients and `site.json` for the page) is generated from your releases and written next to it.
 
 ## 💻 Technical Stuff
 
-You are welcome to make your own changes to the automation process to make it fit your needs, and you can create Pull Requests if you have some changes you think we should adopt. Here's some more info on the included automation:
+Both workflows are thin callers of shared reusable workflows, so the steps live in one place instead of being copied into every repository. Here's what they do:
 
 ### Build Release Action
 [release.yml](/.github/workflows/release.yml)
 
-This is a composite action combining a variety of existing GitHub Actions and some shell commands to create both a .zip of your Package and a .unitypackage. It creates a release which is named for the `version` in the `package.json` file found in your target Package, and publishes the zip, the unitypackage and the package.json file to this release.
+Creates a tag from the `version` in the target package's `package.json`, regenerates `CHANGELOG.md`, and publishes a release carrying the package zip, the unitypackage and `package.json`.
 
 ### Build Repo Listing
 [build-listing.yml](.github/workflows/build-listing.yml)
 
-This is a composite action which builds a vpm-compatible [Repo Listing](https://vcc.docs.vrchat.com/vpm/repos) based on the releases you've created. In order to find all your releases and combine them into a listing, it checks out [another repository](https://github.com/vrchat-community/package-list-action) which has a [Nuke](https://nuke.build/) project which includes the VPM core lib to have access to its types and methods. This project will be expanded to include more functionality in the future - for now, the action just calls its `BuildRepoListing` target.
+Builds a vpm-compatible [repo listing](https://vcc.docs.vrchat.com/vpm/repos) from the releases in this repository and publishes it, together with the listing page, to GitHub Pages. The action itself is downloaded as a published binary, so nothing is built here.
